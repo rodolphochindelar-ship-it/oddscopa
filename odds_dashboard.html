@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Odds Radar - World Cup Agentic Analyzer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-base: #0b0f19;
+            --bg-surface: #151c2e;
+            --bg-card: #1e2640;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            
+            --primary: #0ea5e9;
+            --primary-glow: rgba(14, 165, 233, 0.15);
+            --success: #10b981;
+            --success-glow: rgba(16, 185, 129, 0.15);
+            --warning: #f59e0b;
+            --warning-glow: rgba(245, 158, 11, 0.15);
+            --danger: #ef4444;
+            
+            --accent-purple: #c084fc;
+            --accent-purple-glow: rgba(192, 132, 252, 0.15);
+            
+            --border: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.12);
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --radius-sm: 6px;
+            
+            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.08) 0px, transparent 50%),
+                radial-gradient(at 50% 0%, rgba(192, 132, 252, 0.05) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.04) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        header {
+            border-bottom: 1px solid var(--border);
+            background: rgba(21, 28, 46, 0.6);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.25rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo-group {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent-purple) 100%);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.25rem;
+            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.25);
+        }
+
+        .logo-text h1 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-text p {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .status-badge {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            padding: 0.35rem 0.75rem;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .status-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--success);
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px var(--success);
+        }
+
+        main {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem 4rem;
+        }
+
+        /* Summary Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: var(--transition);
+        }
+
+        .stat-card:hover {
+            border-color: var(--border-hover);
+            transform: translateY(-2px);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+
+        .stat-card.matches::before { background: var(--primary); }
+        .stat-card.surebets::before { background: var(--success); }
+        .stat-card.valuebets::before { background: var(--accent-purple); }
+        .stat-card.update::before { background: var(--text-muted); }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        /* Controls Section */
+        .controls-bar {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .tabs-group {
+            display: flex;
+            background: rgba(11, 15, 25, 0.5);
+            border: 1px solid var(--border);
+            padding: 0.25rem;
+            border-radius: var(--radius-md);
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 0.5rem 1.25rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: var(--text-primary);
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        .search-wrapper {
+            position: relative;
+            min-width: 300px;
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(11, 15, 25, 0.5);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 0.6rem 1rem 0.6rem 2.5rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.85rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-glow);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 0.9rem;
+            top: 50%;
+            transform: translateY(-50%);
+            fill: var(--text-muted);
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Matches List Section */
+        .matches-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .match-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            display: grid;
+            grid-template-columns: 1.5fr 2fr 1.5fr;
+            align-items: center;
+            gap: 1.5rem;
+            transition: var(--transition);
+        }
+
+        .match-card:hover {
+            border-color: var(--border-hover);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Column 1: Teams & Match Info */
+        .match-info-col {
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .league-tag {
+            align-self: flex-start;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--primary);
+            background: var(--primary-glow);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .match-teams {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .team-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .rating-badge {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+        }
+
+        .match-time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Column 2: Best Odds Display */
+        .odds-col {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .odds-label-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .odds-buttons-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+        }
+
+        .odd-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 0.75rem 0.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .odd-btn:hover {
+            border-color: var(--primary);
+            background: rgba(14, 165, 233, 0.05);
+            transform: scale(1.02);
+        }
+
+        .odd-value {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .odd-bookmaker {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+            width: 100%;
+            text-align: center;
+        }
+
+        /* Column 3: Agent Insights (Surebet / Valuebet alerts) */
+        .insights-col {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            border-left: 1px solid var(--border);
+            padding-left: 1.5rem;
+            height: 100%;
+            justify-content: center;
+        }
+
+        .alert-card {
+            border-radius: var(--radius-md);
+            padding: 0.75rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .alert-card.surebet-alert {
+            background: var(--success-glow);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .alert-card.value-alert {
+            background: var(--accent-purple-glow);
+            border: 1px solid rgba(192, 132, 252, 0.2);
+            color: var(--accent-purple);
+        }
+
+        .alert-title {
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.15rem;
+        }
+
+        .alert-desc {
+            font-size: 0.8rem;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .calc-trigger-btn {
+            background: transparent;
+            border: 1px dashed var(--success);
+            color: var(--success);
+            border-radius: var(--radius-sm);
+            padding: 0.35rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 0.35rem;
+            display: inline-block;
+            transition: var(--transition);
+        }
+
+        .calc-trigger-btn:hover {
+            background: var(--success);
+            color: var(--bg-base);
+        }
+
+        .probability-bar-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .probability-title {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .prob-bar-container {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 99px;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .prob-bar {
+            height: 100%;
+        }
+
+        .prob-bar.home { background: var(--primary); }
+        .prob-bar.draw { background: var(--text-muted); }
+        .prob-bar.away { background: var(--accent-purple); }
+
+        .prob-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        /* Surebet Calculator Panel */
+        .calculator-panel {
+            background: rgba(21, 28, 46, 0.95);
+            border: 1px solid var(--success);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem;
+            margin-top: 1rem;
+            grid-column: span 3;
+            display: none;
+            gap: 1rem;
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.1);
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .calc-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            min-width: 180px;
+        }
+
+        .calc-input-row {
+            display: flex;
+            align-items: center;
+            background: rgba(11, 15, 25, 0.5);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 0.5rem;
+        }
+
+        .calc-input-prefix {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 700;
+            margin-right: 0.35rem;
+        }
+
+        .calc-input-field {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 0.95rem;
+            outline: none;
+            width: 100%;
+        }
+
+        .calc-results {
+            flex-grow: 1;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr) 1.2fr;
+            gap: 1rem;
+        }
+
+        .calc-result-box {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .calc-result-box.profit-box {
+            background: rgba(16, 185, 129, 0.05);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        .calc-result-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .calc-result-val {
+            font-size: 0.95rem;
+            font-weight: 800;
+        }
+
+        .calc-result-val.highlight {
+            color: var(--success);
+            font-size: 1.15rem;
+        }
+
+        .no-matches {
+            text-align: center;
+            padding: 4rem 2rem;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            color: var(--text-secondary);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 1024px) {
+            .match-card {
+                grid-template-columns: 1fr;
+                gap: 1.25rem;
+            }
+            .insights-col {
+                border-left: none;
+                padding-left: 0;
+                border-top: 1px solid var(--border);
+                padding-top: 1.25rem;
+            }
+            .calculator-panel {
+                grid-column: span 1;
+                flex-direction: column;
+            }
+            .calc-results {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-container">
+            <div class="logo-group">
+                <div class="logo-icon">⚽</div>
+                <div class="logo-text">
+                    <h1>Radar de Odds</h1>
+                    <p>Copa do Mundo 2026 Agentic Monitor</p>
+                </div>
+            </div>
+            <div class="status-badge" id="fallback-status">Monitoramento Ativo</div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Statistics Section -->
+        <div class="stats-grid">
+            <div class="stat-card matches">
+                <span class="stat-label">Partidas Analisadas</span>
+                <span class="stat-value" id="stat-total-matches">-</span>
+            </div>
+            <div class="stat-card surebets">
+                <span class="stat-label">Surebets Encontradas</span>
+                <span class="stat-value" id="stat-total-surebets">-</span>
+            </div>
+            <div class="stat-card valuebets">
+                <span class="stat-label">Apostas de Valor (+EV)</span>
+                <span class="stat-value" id="stat-total-valuebets">-</span>
+            </div>
+            <div class="stat-card update">
+                <span class="stat-label">Última Atualização</span>
+                <span class="stat-value" id="stat-last-update" style="font-size: 1.1rem; font-weight: 700; padding-top: 0.4rem;">-</span>
+            </div>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="controls-bar">
+            <div class="tabs-group">
+                <button class="tab-btn active" onclick="setFilter('all', this)">Todas as Partidas</button>
+                <button class="tab-btn" onclick="setFilter('surebets', this)">Surebets (Arbitragem)</button>
+                <button class="tab-btn" onclick="setFilter('valuebets', this)">Apostas de Valor</button>
+            </div>
+            <div class="search-wrapper">
+                <svg class="search-icon" viewBox="0 0 24 24">
+                    <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                </svg>
+                <input type="text" id="search-box" class="search-input" placeholder="Buscar seleção..." oninput="handleSearch()">
+            </div>
+        </div>
+
+        <!-- Matches Output -->
+        <div class="matches-container" id="matches-list">
+            <!-- Dynamically Loaded -->
+        </div>
+    </main>
+
+    <!-- Import data -->
+    <script src="dashboard_data.js"></script>
+
+    <script>
+        let currentFilter = 'all';
+        let searchQuery = '';
+
+        function initDashboard() {
+            if (typeof dashboardData === 'undefined') {
+                console.error("Dados do dashboard não encontrados.");
+                document.getElementById('matches-list').innerHTML = `
+                    <div class="no-matches">
+                        <h2>Erro ao carregar dados</h2>
+                        <p>Certifique-se de que o script <code>sports_betting_agent.py</code> foi executado com sucesso e gerou o arquivo <code>dashboard_data.js</code>.</p>
+                    </div>`;
+                return;
+            }
+
+            // Set Stats
+            document.getElementById('stat-total-matches').innerText = dashboardData.summary.total_matches;
+            document.getElementById('stat-total-surebets').innerText = dashboardData.summary.total_surebets;
+            document.getElementById('stat-total-valuebets').innerText = dashboardData.summary.total_value_bets;
+            document.getElementById('stat-last-update').innerText = dashboardData.last_update.split(' ')[1] || dashboardData.last_update;
+
+            // Set Fallback badge
+            const statusBadge = document.getElementById('fallback-status');
+            if (dashboardData.is_fallback) {
+                statusBadge.innerText = "Fallback: " + formatLeagueName(dashboardData.league);
+                statusBadge.style.color = "var(--warning)";
+                statusBadge.style.borderColor = "rgba(245, 158, 11, 0.2)";
+                statusBadge.style.background = "var(--warning-glow)";
+            } else {
+                statusBadge.innerText = "FIFA World Cup Ativo";
+            }
+
+            renderMatches();
+        }
+
+        function formatLeagueName(leagueKey) {
+            return leagueKey
+                .replace('soccer_', '')
+                .replace(/_/g, ' ')
+                .toUpperCase();
+        }
+
+        function setFilter(filter, el) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            el.classList.add('active');
+            currentFilter = filter;
+            renderMatches();
+        }
+
+        function handleSearch() {
+            searchQuery = document.getElementById('search-box').value.toLowerCase();
+            renderMatches();
+        }
+
+        function calculateSurebetBet(matchId, totalBudget) {
+            const match = dashboardData.matches.find(m => m.id === matchId);
+            if (!match || !match.surebet) return;
+
+            const sb = match.surebet;
+            const budget = parseFloat(totalBudget) || 100;
+
+            const betHome = budget / (sb.arbitrage_sum * sb.home.price);
+            const betDraw = budget / (sb.arbitrage_sum * sb.draw.price);
+            const betAway = budget / (sb.arbitrage_sum * sb.away.price);
+            const returnVal = betHome * sb.home.price; // or any other outcome, they are equivalent
+            const profitVal = returnVal - budget;
+
+            document.getElementById(`calc-val-home-${matchId}`).innerText = `R$ ${betHome.toFixed(2)}`;
+            document.getElementById(`calc-val-draw-${matchId}`).innerText = `R$ ${betDraw.toFixed(2)}`;
+            document.getElementById(`calc-val-away-${matchId}`).innerText = `R$ ${betAway.toFixed(2)}`;
+            document.getElementById(`calc-val-profit-${matchId}`).innerText = `R$ ${profitVal.toFixed(2)} (${sb.profit_percent}%)`;
+        }
+
+        function toggleCalculator(matchId) {
+            const panel = document.getElementById(`calc-panel-${matchId}`);
+            if (panel.style.display === 'flex') {
+                panel.style.display = 'none';
+            } else {
+                panel.style.display = 'flex';
+                calculateSurebetBet(matchId, 100); // Trigger default calculation
+            }
+        }
+
+        function renderMatches() {
+            const container = document.getElementById('matches-list');
+            container.innerHTML = '';
+
+            const filteredMatches = dashboardData.matches.filter(match => {
+                // Text search filter
+                const matchesText = match.home_team.toLowerCase().includes(searchQuery) || 
+                                    match.away_team.toLowerCase().includes(searchQuery);
+                
+                if (!matchesText) return false;
+
+                // Tab Filter
+                if (currentFilter === 'surebets') {
+                    return match.surebet !== null;
+                } else if (currentFilter === 'valuebets') {
+                    return match.value_bets && match.value_bets.length > 0;
+                }
+                return true;
+            });
+
+            if (filteredMatches.length === 0) {
+                container.innerHTML = `
+                    <div class="no-matches">
+                        <h2>Nenhum jogo encontrado</h2>
+                        <p>Tente ajustar a sua busca ou trocar os filtros.</p>
+                    </div>`;
+                return;
+            }
+
+            filteredMatches.forEach(match => {
+                const home = match.home_team;
+                const away = match.away_team;
+                const probHome = match.probabilities.home;
+                const probDraw = match.probabilities.draw;
+                const probAway = match.probabilities.away;
+                
+                // Formatar data e hora
+                const dateObj = new Date(match.commence_time);
+                const dateStr = dateObj.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'});
+                const timeStr = dateObj.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
+
+                const matchCard = document.createElement('div');
+                matchCard.className = 'match-card';
+                matchCard.id = `match-card-${match.id}`;
+
+                // Column 1: Info
+                let col1HTML = `
+                    <div class="match-info-col">
+                        <span class="league-tag">${formatLeagueName(dashboardData.league)}</span>
+                        <div class="match-teams">
+                            <div class="team-row">
+                                <span>${home}</span>
+                                <span class="rating-badge">${match.home_rating} Elo</span>
+                            </div>
+                            <div class="team-row" style="color: var(--text-muted); font-size: 0.85rem; font-weight: 500;">
+                                <span>vs</span>
+                            </div>
+                            <div class="team-row">
+                                <span>${away}</span>
+                                <span class="rating-badge">${match.away_rating} Elo</span>
+                            </div>
+                        </div>
+                        <span class="match-time">🕒 ${dateStr} às ${timeStr}</span>
+                    </div>
+                `;
+
+                // Column 2: Odds
+                const bestOdds = match.best_odds;
+                let col2HTML = `
+                    <div class="odds-col">
+                        <div class="odds-label-row">
+                            <span>VÍTORIA CASA</span>
+                            <span>EMPATE</span>
+                            <span>VÍTORIA FORA</span>
+                        </div>
+                        <div class="odds-buttons-row">
+                            <div class="odd-btn">
+                                <span class="odd-value">${bestOdds.home.price ? bestOdds.home.price.toFixed(2) : '-'}</span>
+                                <span class="odd-bookmaker">${bestOdds.home.bookmaker || 'N/A'}</span>
+                            </div>
+                            <div class="odd-btn">
+                                <span class="odd-value">${bestOdds.draw.price ? bestOdds.draw.price.toFixed(2) : '-'}</span>
+                                <span class="odd-bookmaker">${bestOdds.draw.bookmaker || 'N/A'}</span>
+                            </div>
+                            <div class="odd-btn">
+                                <span class="odd-value">${bestOdds.away.price ? bestOdds.away.price.toFixed(2) : '-'}</span>
+                                <span class="odd-bookmaker">${bestOdds.away.bookmaker || 'N/A'}</span>
+                            </div>
+                        </div>
+                        <div class="probability-bar-group">
+                            <div class="prob-labels">
+                                <span>Casa: ${probHome}%</span>
+                                <span>Empate: ${probDraw}%</span>
+                                <span>Fora: ${probAway}%</span>
+                            </div>
+                            <div class="prob-bar-container">
+                                <div class="prob-bar home" style="width: ${probHome}%"></div>
+                                <div class="prob-bar draw" style="width: ${probDraw}%"></div>
+                                <div class="prob-bar away" style="width: ${probAway}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Column 3: Insights
+                let col3HTML = `<div class="insights-col">`;
+                
+                if (match.surebet) {
+                    col3HTML += `
+                        <div class="alert-card surebet-alert">
+                            <div>
+                                <div class="alert-title">🚀 Surebet Detetada!</div>
+                                <div class="alert-desc">Lucro garantido de <strong>${match.surebet.profit_percent}%</strong> usando arbitragem!</div>
+                                <button class="calc-trigger-btn" onclick="toggleCalculator('${match.id}')">Abrir Calculadora</button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                if (match.value_bets && match.value_bets.length > 0) {
+                    match.value_bets.forEach(val => {
+                        col3HTML += `
+                            <div class="alert-card value-alert">
+                                <div>
+                                    <div class="alert-title">💎 Aposta de Valor (+EV)</div>
+                                    <div class="alert-desc">
+                                        <strong>${val.outcome}</strong> (${val.type}) <br>
+                                        Prob: ${val.probability}% | Odd: ${val.odd.toFixed(2)} (${val.bookmaker}) <br>
+                                        Valor Esperado: <strong>+${val.expected_value}%</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+
+                if (!match.surebet && (!match.value_bets || match.value_bets.length === 0)) {
+                    col3HTML += `
+                        <div style="text-align: center; color: var(--text-muted); font-size: 0.8rem; font-weight: 500;">
+                            <span>Nenhuma discrepância estatística relevante encontrada para este jogo.</span>
+                        </div>
+                    `;
+                }
+
+                col3HTML += `</div>`;
+
+                // Calculator Panel (Hidden by default)
+                let calcPanelHTML = '';
+                if (match.surebet) {
+                    calcPanelHTML = `
+                        <div class="calculator-panel" id="calc-panel-${match.id}">
+                            <div class="calc-inputs">
+                                <span class="calc-result-label" style="text-transform: uppercase;">Investimento Total</span>
+                                <div class="calc-input-row">
+                                    <span class="calc-input-prefix">R$</span>
+                                    <input type="number" class="calc-input-field" value="100" min="10" oninput="calculateSurebetBet('${match.id}', this.value)">
+                                </div>
+                            </div>
+                            <div class="calc-results">
+                                <div class="calc-result-box">
+                                    <span class="calc-result-label">Apostar em CASA (${match.surebet.home.bookmaker})</span>
+                                    <span class="calc-result-val" id="calc-val-home-${match.id}">-</span>
+                                </div>
+                                <div class="calc-result-box">
+                                    <span class="calc-result-label">Apostar em EMPATE (${match.surebet.draw.bookmaker})</span>
+                                    <span class="calc-result-val" id="calc-val-draw-${match.id}">-</span>
+                                </div>
+                                <div class="calc-result-box">
+                                    <span class="calc-result-label">Apostar em FORA (${match.surebet.away.bookmaker})</span>
+                                    <span class="calc-result-val" id="calc-val-away-${match.id}">-</span>
+                                </div>
+                                <div class="calc-result-box profit-box">
+                                    <span class="calc-result-label">Lucro Líquido Garantido</span>
+                                    <span class="calc-result-val highlight" id="calc-val-profit-${match.id}">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                matchCard.innerHTML = col1HTML + col2HTML + col3HTML + calcPanelHTML;
+                container.appendChild(matchCard);
+            });
+        }
+
+        // Initialize dashboard when script loads
+        window.onload = initDashboard;
+    </script>
+</body>
+</html>
